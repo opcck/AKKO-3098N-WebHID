@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AKKO 3098N 2.4G WebHID 控制台</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #171a23;
+    --panel-2: #1e222e;
+    --border: #2a3040;
+    --text: #e6e9f2;
+    --muted: #8b93a7;
+    --accent: #6c8cff;
+    --accent-2: #8c6cff;
+    --ok: #3dd68c;
+    --warn: #f5b942;
+    --danger: #ff5f6d;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    background: radial-gradient(circle at top right, #1a1f33 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .app { max-width: 1180px; margin: 0 auto; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 20px; margin-bottom: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-logo {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff;
+  }
+  .brand h1 { font-size: 17px; font-weight: 700; }
+  .brand p { font-size: 12px; color: var(--muted); }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 999px; font-size: 12.5px; color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text);
+    padding: 8px 14px; border-radius: 8px; font-size: 13px; transition: all .15s;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); background: #252b3b; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-color: transparent; color: #fff; font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button.danger { border-color: rgba(255,95,109,.4); color: #ff8a94; }
+  button.danger:hover:not(:disabled) { background: rgba(255,95,109,.15); border-color: var(--danger); }
+
+  .banner {
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px; border-radius: 10px; margin-bottom: 14px; font-size: 13px;
+    border: 1px solid rgba(245,185,66,.35); background: rgba(245,185,66,.1); color: #ffd98a;
+  }
+  .banner.show { display: flex; }
+  .banner.err { border-color: rgba(255,95,109,.4); background: rgba(255,95,109,.12); color: #ff9ca5; }
+  .banner.ok { border-color: rgba(61,214,140,.35); background: rgba(61,214,140,.1); color: #8af0bd; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    padding: 9px 16px; border-radius: 9px; background: var(--panel); border: 1px solid var(--border);
+    color: var(--muted); font-weight: 500; font-size: 13.5px;
+  }
+  .tab.active { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
+  .pane { display: none; }
+  .pane.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 16px;
+  }
+  .card-title {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    font-size: 14.5px; font-weight: 600; margin-bottom: 14px;
+  }
+  .card-title small { font-weight: 400; font-size: 12px; color: var(--muted); }
+
+  .mode-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px;
+  }
+  .mode-btn {
+    text-align: left; padding: 9px 10px; border-radius: 9px; font-size: 12.5px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .mode-btn span { font-size: 11px; color: var(--muted); }
+  .mode-btn.active { border-color: var(--accent); background: rgba(108,140,255,.18); color: #fff; }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 6px;
+  }
+  .field label strong { color: var(--text); }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  select, input[type="text"] {
+    width: 100%; padding: 8px 10px; border-radius: 8px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 13px;
+  }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch {
+    width: 26px; height: 26px; border-radius: 6px; border: 2px solid rgba(255,255,255,.15);
+    cursor: pointer; padding: 0;
+  }
+  .swatch:hover { transform: scale(1.1); border-color: #fff; }
+  .toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--border);
+    margin-bottom: 10px; font-size: 13px;
+  }
+  .toggle input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+  .kb-wrap { overflow-x: auto; padding-bottom: 6px; }
+  .kb {
+    display: flex; flex-direction: column; gap: 5px; min-width: 880px;
+    background: #10131b; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+  }
+  .kb-row { display: flex; gap: 5px; }
+  .key-gap { flex: 0.35; pointer-events: none; }
+  .key {
+    height: 48px; min-width: 36px; padding: 3px 2px;
+    background: #1b202d; border: 1px solid #2d3447; border-radius: 6px;
+    color: var(--text); font-size: 11px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; cursor: pointer; user-select: none;
+    transition: all .12s; overflow: hidden;
+  }
+  .key:hover { border-color: var(--accent); background: #242b3d; }
+  .key.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(108,140,255,.35); background: rgba(108,140,255,.22); }
+  .key.applied { border-color: var(--ok); background: rgba(61,214,140,.08); }
+  .key.staged { border-color: var(--warn); background: rgba(245,185,66,.12); }
+  .key .lbl { font-weight: 500; line-height: 1.15; }
+  .key .sub { font-size: 9.5px; color: var(--ok); margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .key.staged .sub { color: var(--warn); }
+  .key .idx { font-size: 8.5px; color: #5c657c; margin-top: 1px; }
+
+  .macro-list {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .macro-chip {
+    padding: 5px 10px; border-radius: 7px; font-size: 12px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .macro-chip.active { border-color: var(--accent); color: #fff; background: rgba(108,140,255,.2); }
+  .macro-steps {
+    max-height: 220px; overflow-y: auto; background: #10131b; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-family: Consolas, monospace; font-size: 12px;
+  }
+  .macro-step {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4px 8px; border-radius: 6px; background: var(--panel-2); margin-bottom: 5px;
+  }
+  .macro-step input[type="number"] {
+    width: 68px; padding: 2px 6px; border-radius: 5px; background: #10131b;
+    border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 11.5px;
+  }
+  .macro-step button { padding: 2px 7px; font-size: 11px; }
+  input[type="number"] {
+    padding: 7px 10px; border-radius: 8px;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 13px;
+  }
+
+  .log {
+    background: #0b0d13; border: 1px solid var(--border); border-radius: 9px;
+    padding: 12px; height: 290px; overflow-y: auto;
+    font-family: Consolas, "Courier New", monospace; font-size: 12px; color: #b7c2dc;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .hint { font-size: 12px; color: var(--muted); }
+  code { background: rgba(255,255,255,.07); padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-logo">98N</div>
+      <div>
+        <h1>AKKO 3098N 双模 WebHID 控制台</h1>
+        <p>单文件 WebHID · 完整对齐 3098N Evision 原厂协议（2.4G 320F:506B / 有线 320F:506A）</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">未连接键盘</span></div>
+      <div class="pill" id="batteryPill">电量：<strong>--%</strong></div>
+      <button id="btnBattery" disabled>刷新电量</button>
+      <button class="primary" id="btnConnect">连接 3098N</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner">
+    <span id="bannerMsg"></span>
+    <div class="row">
+      <button id="bannerRetry" style="display:none">等待按键唤醒并重试</button>
+      <button onclick="hideBanner()">关闭</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="light">RGB 灯光</button>
+    <button class="tab" data-tab="keymap">98 键改键与宏</button>
+    <button class="tab" data-tab="settings">键盘设置</button>
+    <button class="tab" data-tab="debug">协议探测与日志</button>
+  </div>
+
+  <!-- 1. RGB 灯光 -->
+  <section class="pane active" id="pane-light">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          灯效模式（原厂 21 种灯效）
+          <small>已对齐 default_light.json 固件编号</small>
+        </div>
+        <div class="mode-grid" id="modeGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          参数调节
+          <div class="row">
+            <button id="btnReadCfg" disabled>读取全部配置</button>
+            <button class="primary" id="btnApplyLight" disabled>应用灯光</button>
+          </div>
+        </div>
+
+        <div class="toggle" style="border-color: rgba(108,140,255,.45);">
+          <span><strong>背光总开关（0x1B，对应键盘 Fn 开关灯）</strong></span>
+          <input type="checkbox" id="inBacklightOn" checked />
+        </div>
+
+        <div class="field">
+          <label><span>亮度（0 最暗 / 4 最亮）</span><strong id="valBright">3</strong></label>
+          <input type="range" id="inBright" min="0" max="4" value="3" />
+        </div>
+
+        <div class="field">
+          <label><span>速度（0 最慢 / 4 最快）</span><strong id="valSpeed">2</strong></label>
+          <input type="range" id="inSpeed" min="0" max="4" value="2" />
+        </div>
+
+        <div class="field">
+          <label><span>方向</span></label>
+          <select id="inDir">
+            <option value="0">正向</option>
+            <option value="1">反向</option>
+          </select>
+        </div>
+
+        <div class="toggle">
+          <span>七彩混光（MultiColor）</span>
+          <input type="checkbox" id="inRainbow" checked />
+        </div>
+
+        <div class="field">
+          <label><span>单色 RGB（取消七彩时生效）</span><strong id="valColor">#FF0000</strong></label>
+          <div class="row">
+            <input type="color" id="inColor" value="#ff0000" style="width:52px;height:34px;padding:2px;cursor:pointer;" />
+            <div class="swatches" id="swatches"></div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <button id="btnLightOff" disabled>一键关灯 (0x1B=0)</button>
+          <button id="btnLightWhite" disabled>常亮白光</button>
+          <button id="btnLightWave" disabled>出厂曲线波浪</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 98 键改键与宏 -->
+  <section class="pane" id="pane-keymap">
+    <div class="card">
+      <div class="card-title">
+        <span>AKKO 3098N 98 键数组 <small id="slotMatchInfo">（未读取，点击右侧按钮同步硬件槽位）</small></span>
+        <div class="row">
+          <button id="btnReadKeys" disabled>读取按键矩阵 (0x07)</button>
+          <button class="danger" id="btnResetAllKeys" disabled>恢复全部出厂键位</button>
+          <button class="primary" id="btnWriteKeys" disabled>写入改键到键盘 (0x09)</button>
+        </div>
+      </div>
+      <div class="kb-wrap"><div class="kb" id="kbLayout"></div></div>
+      <p class="hint" style="margin-top:8px;">
+        使用步骤：1. 点击「读取按键矩阵 (0x07)」自动按出厂键码匹配 98 键硬件槽位（列优先矩阵）→ 2. 点击任意按键在下方修改功能并点「暂存修改」（橙色边框）→ 3. 点击「写入改键到键盘 (0x09)」写入板载（绿色边框为已生效改键）。
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">按键映射编辑 <small id="selKeyTitle">未选中按键</small></div>
+        <div class="field">
+          <label><span>映射类型</span></label>
+          <select id="mapType">
+            <option value="key">标准按键 / 组合键 (0x20)</option>
+            <option value="media">多媒体 / 快捷功能 (0x30)</option>
+            <option value="mouse">鼠标按键 (0x10)</option>
+            <option value="system">系统电源功能 (0x40)</option>
+            <option value="macro">板载宏触发 (0x70 / 0x71)</option>
+            <option value="disable">禁用此按键 (00 00 00)</option>
+            <option value="default">恢复此键出厂默认</option>
+          </select>
+        </div>
+
+        <div id="mapKeyBox">
+          <div class="field">
+            <label><span>目标按键</span></label>
+            <select id="mapHidKey"></select>
+          </div>
+          <div class="field">
+            <label><span>附加修饰键（可选，单选修饰键时无需勾选）</span></label>
+            <div class="row">
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="modChk" value="1" /> L-Ctrl</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="modChk" value="2" /> L-Shift</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="modChk" value="4" /> L-Alt</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="modChk" value="8" /> L-Win</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="modChk" value="16" /> R-Ctrl</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="modChk" value="32" /> R-Shift</label>
+              <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" class="modChk" value="64" /> R-Alt</label>
+            </div>
+          </div>
+        </div>
+
+        <div id="mapMediaBox" style="display:none">
+          <div class="field">
+            <label><span>多媒体 / 快捷功能（原厂 0x30 码表）</span></label>
+            <select id="mapMediaKey"></select>
+          </div>
+        </div>
+
+        <div id="mapMouseBox" style="display:none">
+          <div class="field">
+            <label><span>鼠标按键（原厂 0x10 码表）</span></label>
+            <select id="mapMouseKey">
+              <option value="1">鼠标左键 (Left)</option>
+              <option value="2">鼠标右键 (Right)</option>
+              <option value="4">鼠标中键 (Middle)</option>
+              <option value="8">鼠标后退 (Back / X1)</option>
+              <option value="16">鼠标前进 (Forward / X2)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mapSystemBox" style="display:none">
+          <div class="field">
+            <label><span>系统功能（原厂 0x40 码表）</span></label>
+            <select id="mapSystemKey">
+              <option value="1">系统关机 (Power)</option>
+              <option value="2">系统休眠 (Sleep)</option>
+              <option value="4">系统唤醒 (Wake)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mapMacroBox" style="display:none">
+          <div class="field">
+            <label><span>选择板载宏（需先在右侧创建并写入板载）</span></label>
+            <select id="mapMacroIdx"></select>
+          </div>
+          <div class="field">
+            <label><span>宏播放 / 停止模式</span></label>
+            <select id="mapMacroMode">
+              <option value="0">0x70-0：播放 1 次结束</option>
+              <option value="1">0x70-1：按住循环，松开完成本次后停止</option>
+              <option value="2">0x70-2：按一次循环，再次按下停止</option>
+              <option value="3">0x70-3：按住循环，松开立即中断</option>
+              <option value="4">0x71：指定重复播放次数 (1~255)</option>
+            </select>
+          </div>
+          <div class="field" id="mapMacroRepeatRow" style="display:none">
+            <label><span>重复次数 (1~255)</span></label>
+            <input type="number" id="mapMacroRepeat" min="1" max="255" value="2" style="width:120px" />
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="primary" id="btnStageKey">暂存修改</button>
+          <button id="btnUndoKey">撤销暂存</button>
+          <button id="btnExportCfg">导出 JSON</button>
+          <button id="btnImportCfg">导入 JSON</button>
+          <input type="file" id="inImportFile" accept=".json" style="display:none" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>板载宏编辑器 <small id="macroMemInfo">板载空间：0 / 3072 B</small></span>
+          <div class="row">
+            <button id="btnAddMacro">+ 新建宏</button>
+            <button class="danger" id="btnDelMacro">删除</button>
+            <button class="primary" id="btnWriteMacros" disabled>写入宏到板载 (0x15)</button>
+          </div>
+        </div>
+
+        <div class="macro-list" id="macroList"></div>
+
+        <div class="field">
+          <label><span>当前宏名称</span><strong id="curMacroIdxLabel">#1 (索引 0)</strong></label>
+          <div class="row">
+            <input type="text" id="macroName" value="宏 1" style="flex:1" />
+            <button id="btnRecMacro">开始录制</button>
+            <button id="btnClearMacro">清空步骤</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <button id="btnAddMouseClick" title="在末尾插入一次鼠标左键按下+松开">+ 插入鼠标左键</button>
+          <button id="btnAddMouseRight" title="在末尾插入一次鼠标右键按下+松开">+ 插入鼠标右键</button>
+          <div class="row" style="gap:6px;margin-left:auto;">
+            <span class="hint">统一延时:</span>
+            <input type="number" id="inUniformDelay" value="20" min="1" max="65000" style="width:74px;padding:4px 8px;" />
+            <button id="btnApplyDelay">应用(ms)</button>
+          </div>
+        </div>
+
+        <div class="macro-steps" id="macroSteps">暂无宏动作，点击「开始录制」后按下键盘按键即可记录。</div>
+        <p class="hint" style="margin-top:8px;">
+          协议对齐原厂 <code>CMD 0x15</code>（<code>AA 55</code> 头部 + 4 字节步进：延时 u16 + 按下/松开与类型 0x0A/0x09/0x01 + 键值）。绑定宏后请同时执行「写入宏到板载 (0x15)」与「写入改键到键盘 (0x09)」。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 键盘设置 -->
+  <section class="pane" id="pane-settings">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          系统与性能设置（36 字节配置表 cfg[0x13..0x16]）
+          <div class="row">
+            <button id="btnReadSys" disabled>从键盘读取</button>
+            <button class="primary" id="btnApplySys" disabled>应用设置</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label><span>USB 报告率（cfg[0x16]：已与官方驱动 100% 对齐）</span></label>
+          <select id="inPolling">
+            <option value="0">1000 Hz（默认，1ms）</option>
+            <option value="1">500 Hz（2ms）</option>
+            <option value="2">250 Hz（4ms）</option>
+            <option value="3">125 Hz（8ms）</option>
+          </select>
+          <p class="hint" style="margin-top:4px;">注：部分固件修改报告率后需重新插拔/重启键盘生效；2.4G 模式下通常由接收器硬件固定回报率。</p>
+        </div>
+
+        <div class="toggle">
+          <span>锁定 Win 键（cfg[0x15]：0=锁定，1=启用，对应 Fn+Win）</span>
+          <input type="checkbox" id="inWinLock" />
+        </div>
+
+        <div class="toggle">
+          <span>6 键无冲模式（cfg[0x14] Key6Flag，关闭为全键无冲）</span>
+          <input type="checkbox" id="inKey6" />
+        </div>
+
+        <div class="toggle">
+          <span>WASD 与方向键互换（cfg[0x13] WFlag）</span>
+          <input type="checkbox" id="inWFlag" />
+        </div>
+
+        <p class="hint" style="margin-top:10px;">
+          所有写入均采用「先读完整 36 字节 → 仅改对应字段 → 24 字节分片写回」策略，绝不会误覆盖其他参数。
+        </p>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">设备信息与板载能力</div>
+          <div id="devInfo" class="hint" style="line-height:2;">
+            尚未连接设备。请点击右上角「连接 3098N」。
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>回报率 & 无冲实测工具</span>
+            <button id="btnResetPollTest">清空统计</button>
+          </div>
+          <div id="pollTestBox" tabindex="0" style="padding:12px;border-radius:9px;background:#10131b;border:1px dashed var(--accent);cursor:text;outline:none;font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+            点击此处聚焦，然后：<br/>
+            • <strong>测回报率（单键法，避免双键同包误判）</strong>：快速连点<strong>同一个按键</strong> 15~20 次，看每次“按下→松开”时长是否对齐 8ms（125Hz）/ 4ms（250Hz）/ 2ms（500Hz）/ 1ms（1000Hz）<br/>
+            • <strong>测无冲</strong>：同时按住 7 个以上字母键（如 A S D F J K L ;），观察最大并发键数
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;margin-bottom:8px;">
+            <div class="pill" style="justify-content:space-between;border-radius:8px;"><span>推算量化步进</span><strong id="pollMinMs" style="color:var(--text)">需 ≥10 次单键</strong></div>
+            <div class="pill" style="justify-content:space-between;border-radius:8px;"><span>推算回报率</span><strong id="pollEstHz" style="color:var(--ok)">-- Hz</strong></div>
+            <div class="pill" style="justify-content:space-between;border-radius:8px;"><span>当前 / 最大并发</span><strong id="nkroStat" style="color:var(--text)">0 / 0 键</strong></div>
+            <div class="pill" style="justify-content:space-between;border-radius:8px;"><span>单键采样数</span><strong id="pollSamples" style="color:var(--text)">0</strong></div>
+          </div>
+          <div class="hint" id="pollTopDeltas" style="font-family:Consolas,monospace;font-size:11.5px;">最近 10 次单键按住时长：--</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 协议探测与日志 -->
+  <section class="pane" id="pane-debug">
+    <div class="card">
+      <div class="card-title">
+        协议诊断与调试（只读安全）
+        <div class="row">
+          <button id="btnReadCap" disabled>读取能力表 (0x03)</button>
+          <button id="btnDumpCfg" disabled>快照对比 0x00..0x7F</button>
+          <button id="btnClearLog">清空日志</button>
+        </div>
+      </div>
+      <div class="log" id="logBox">等待连接...</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  // === 100% 反汇编自 Akko Wireless Manager 1.0.exe (CHidMessage) 的精确协议常量 ===
+  const VID = 0x320F;
+  const USAGE_PAGE = 0xFF1C;
+  const USAGE_ID = 0x0092;
+  const REPORT_ID = 0x04;
+  const CHUNK_MAX = 0x18; // 原厂 CHidMessage (+0x658) 精确限制：单包最大 24 字节！
+
+  const CMD = {
+    BEGIN: 0x01,
+    END: 0x02,
+    READ_CAP: 0x03,
+    READ_CFG: 0x05,
+    WRITE_CFG: 0x06,
+    READ_KEYS: 0x07,     // 出厂默认硬件按键矩阵 (slots * 3 = 510B)
+    READ_CUR_KEYS: 0x08, // 探测读回当前按键表（部分固件支持）
+    WRITE_KEYS: 0x09,    // 写入板载按键矩阵 (slots * 3 = 510B)
+    END_DYN: 0x13,
+    WRITE_MACRO: 0x15,   // 写入板载宏数据 (AA 55 + 偏移表 + 4B 步进)
+    BATTERY: 0x1A,
+    READ_LED_MAP: 0x1B,  // 硬件槽位 -> LED 索引表 (slots = 170B)
+    PING: 0xAA,
+  };
+
+  // 原厂 default_light.json + lan_cn.xml 精确值
+  const LIGHT_MODES = [
+    { id: 1, name: "常亮", sub: "Static" },
+    { id: 2, name: "阶梯", sub: "Step" },
+    { id: 3, name: "呼吸", sub: "Breath" },
+    { id: 4, name: "单点亮", sub: "Reaction" },
+    { id: 5, name: "涟漪", sub: "Stone" },
+    { id: 6, name: "极光", sub: "Traverse" },
+    { id: 7, name: "左右波浪", sub: "Scan" },
+    { id: 8, name: "风车波浪", sub: "Vortex" },
+    { id: 9, name: "爆炸波浪", sub: "Speed" },
+    { id: 10, name: "繁星闪烁", sub: "Stars" },
+    { id: 11, name: "微波粼粼", sub: "Wave 2" },
+    { id: 12, name: "上下波浪", sub: "Roll" },
+    { id: 13, name: "贪食蛇", sub: "Meteor" },
+    { id: 14, name: "常亮涟漪", sub: "Ripple" },
+    { id: 15, name: "单点灭", sub: "Trigger Off" },
+    { id: 16, name: "爆炸六宫格", sub: "Cell" },
+    { id: 17, name: "雨滴", sub: "Rain" },
+    { id: 18, name: "曲线波浪", sub: "Wave" },
+    { id: 19, name: "光谱", sub: "Mix Color" },
+    { id: 20, name: "全灭", sub: "Off" },
+    { id: 21, name: "自定义", sub: "Custom" },
+  ];
+
+  const SWATCHES = ["#ff0000","#ff7a00","#ffd500","#3dd68c","#00d0ff","#4c7dff","#a855f7","#ffffff"];
+
+  const HID_KEYS = [
+    [0x04,"A"],[0x05,"B"],[0x06,"C"],[0x07,"D"],[0x08,"E"],[0x09,"F"],[0x0A,"G"],[0x0B,"H"],
+    [0x0C,"I"],[0x0D,"J"],[0x0E,"K"],[0x0F,"L"],[0x10,"M"],[0x11,"N"],[0x12,"O"],[0x13,"P"],
+    [0x14,"Q"],[0x15,"R"],[0x16,"S"],[0x17,"T"],[0x18,"U"],[0x19,"V"],[0x1A,"W"],[0x1B,"X"],
+    [0x1C,"Y"],[0x1D,"Z"],[0x1E,"1"],[0x1F,"2"],[0x20,"3"],[0x21,"4"],[0x22,"5"],[0x23,"6"],
+    [0x24,"7"],[0x25,"8"],[0x26,"9"],[0x27,"0"],[0x28,"Enter"],[0x29,"Esc"],[0x2A,"Back"],
+    [0x2B,"Tab"],[0x2C,"Space"],[0x2D,"-"],[0x2E,"="],[0x2F,"["],[0x30,"]"],[0x31,"\\"],
+    [0x33,";"],[0x34,"'"],[0x35,"`"],[0x36,","],[0x37,"."],[0x38,"/"],[0x39,"Caps"],
+    [0x3A,"F1"],[0x3B,"F2"],[0x3C,"F3"],[0x3D,"F4"],[0x3E,"F5"],[0x3F,"F6"],[0x40,"F7"],
+    [0x41,"F8"],[0x42,"F9"],[0x43,"F10"],[0x44,"F11"],[0x45,"F12"],
+    [0x46,"PrtSc"],[0x47,"ScrLk"],[0x48,"Pause"],[0x49,"Ins"],[0x4A,"Home"],
+    [0x4B,"PgUp"],[0x4C,"Del"],[0x4D,"End"],[0x4E,"PgDn"],[0x4F,"→"],[0x50,"←"],[0x51,"↓"],[0x52,"↑"],
+    [0x53,"NumLock"],[0x54,"Num/"],[0x55,"Num*"],[0x56,"Num-"],[0x57,"Num+"],[0x58,"NumEnt"],
+    [0x59,"Num1"],[0x5A,"Num2"],[0x5B,"Num3"],[0x5C,"Num4"],[0x5D,"Num5"],[0x5E,"Num6"],
+    [0x5F,"Num7"],[0x60,"Num8"],[0x61,"Num9"],[0x62,"Num0"],[0x63,"Num."],
+    [0xE0,"L-Ctrl"],[0xE1,"L-Shift"],[0xE2,"L-Alt"],[0xE3,"L-Win"],
+    [0xE4,"R-Ctrl"],[0xE5,"R-Shift"],[0xE6,"R-Alt"],[0xE7,"R-Win"]
+  ];
+  const HID_KEY_MAP = Object.fromEntries(HID_KEYS);
+
+  const MOD_BITS = [
+    [0x01, "L-Ctrl", "C"], [0x02, "L-Shift", "S"], [0x04, "L-Alt", "A"], [0x08, "L-Win", "W"],
+    [0x10, "R-Ctrl", "RC"], [0x20, "R-Shift", "RS"], [0x40, "R-Alt", "RA"], [0x80, "R-Win", "RW"]
+  ];
+
+  // 原厂 0x66ACE2 精确 18 项多媒体码表：[usage16, 名称] -> 3字节编码 [0x30, lo, hi]
+  const MEDIA_KEYS = [
+    [0x00E2, "静音 (Mute)"],
+    [0x00E9, "音量 +"],
+    [0x00EA, "音量 -"],
+    [0x00CD, "播放 / 暂停"],
+    [0x00B7, "停止播放"],
+    [0x00B6, "上一曲"],
+    [0x00B5, "下一曲"],
+    [0x0183, "媒体播放器"],
+    [0x0192, "计算器"],
+    [0x0194, "我的电脑"],
+    [0x018A, "电子邮件"],
+    [0x0223, "浏览器主页"],
+    [0x0227, "浏览器刷新"],
+    [0x0226, "浏览器停止"],
+    [0x0224, "浏览器后退"],
+    [0x0225, "浏览器前进"],
+    [0x022A, "浏览器收藏夹"],
+    [0x0221, "浏览器搜索"],
+  ];
+  const MEDIA_KEY_MAP = Object.fromEntries(MEDIA_KEYS);
+  const MOUSE_KEY_MAP = { 1: "鼠标左键", 2: "鼠标右键", 4: "鼠标中键", 8: "鼠标后退", 16: "鼠标前进" };
+  const SYS_KEY_MAP = { 1: "关机", 2: "休眠", 4: "唤醒" };
+
+  // 浏览器 KeyboardEvent.code -> Evision 宏 4B 事件 (type: 0x0A=普通键, 0x09=修饰键)
+  const DOM_CODE_MAP = {
+    KeyA:[0x0A,0x04,"A"],KeyB:[0x0A,0x05,"B"],KeyC:[0x0A,0x06,"C"],KeyD:[0x0A,0x07,"D"],
+    KeyE:[0x0A,0x08,"E"],KeyF:[0x0A,0x09,"F"],KeyG:[0x0A,0x0A,"G"],KeyH:[0x0A,0x0B,"H"],
+    KeyI:[0x0A,0x0C,"I"],KeyJ:[0x0A,0x0D,"J"],KeyK:[0x0A,0x0E,"K"],KeyL:[0x0A,0x0F,"L"],
+    KeyM:[0x0A,0x10,"M"],KeyN:[0x0A,0x11,"N"],KeyO:[0x0A,0x12,"O"],KeyP:[0x0A,0x13,"P"],
+    KeyQ:[0x0A,0x14,"Q"],KeyR:[0x0A,0x15,"R"],KeyS:[0x0A,0x16,"S"],KeyT:[0x0A,0x17,"T"],
+    KeyU:[0x0A,0x18,"U"],KeyV:[0x0A,0x19,"V"],KeyW:[0x0A,0x1A,"W"],KeyX:[0x0A,0x1B,"X"],
+    KeyY:[0x0A,0x1C,"Y"],KeyZ:[0x0A,0x1D,"Z"],
+    Digit1:[0x0A,0x1E,"1"],Digit2:[0x0A,0x1F,"2"],Digit3:[0x0A,0x20,"3"],Digit4:[0x0A,0x21,"4"],
+    Digit5:[0x0A,0x22,"5"],Digit6:[0x0A,0x23,"6"],Digit7:[0x0A,0x24,"7"],Digit8:[0x0A,0x25,"8"],
+    Digit9:[0x0A,0x26,"9"],Digit0:[0x0A,0x27,"0"],
+    Enter:[0x0A,0x28,"Enter"],Escape:[0x0A,0x29,"Esc"],Backspace:[0x0A,0x2A,"Back"],
+    Tab:[0x0A,0x2B,"Tab"],Space:[0x0A,0x2C,"Space"],Minus:[0x0A,0x2D,"-"],Equal:[0x0A,0x2E,"="],
+    BracketLeft:[0x0A,0x2F,"["],BracketRight:[0x0A,0x30,"]"],Backslash:[0x0A,0x31,"\\"],
+    Semicolon:[0x0A,0x33,";"],Quote:[0x0A,0x34,"'"],Backquote:[0x0A,0x35,"`"],
+    Comma:[0x0A,0x36,","],Period:[0x0A,0x37,"."],Slash:[0x0A,0x38,"/"],CapsLock:[0x0A,0x39,"Caps"],
+    F1:[0x0A,0x3A,"F1"],F2:[0x0A,0x3B,"F2"],F3:[0x0A,0x3C,"F3"],F4:[0x0A,0x3D,"F4"],
+    F5:[0x0A,0x3E,"F5"],F6:[0x0A,0x3F,"F6"],F7:[0x0A,0x40,"F7"],F8:[0x0A,0x41,"F8"],
+    F9:[0x0A,0x42,"F9"],F10:[0x0A,0x43,"F10"],F11:[0x0A,0x44,"F11"],F12:[0x0A,0x45,"F12"],
+    PrintScreen:[0x0A,0x46,"PrtSc"],ScrollLock:[0x0A,0x47,"ScrLk"],Pause:[0x0A,0x48,"Pause"],
+    Insert:[0x0A,0x49,"Ins"],Home:[0x0A,0x4A,"Home"],PageUp:[0x0A,0x4B,"PgUp"],
+    Delete:[0x0A,0x4C,"Del"],End:[0x0A,0x4D,"End"],PageDown:[0x0A,0x4E,"PgDn"],
+    ArrowRight:[0x0A,0x4F,"→"],ArrowLeft:[0x0A,0x50,"←"],ArrowDown:[0x0A,0x51,"↓"],ArrowUp:[0x0A,0x52,"↑"],
+    NumLock:[0x0A,0x53,"NumLock"],NumpadDivide:[0x0A,0x54,"Num/"],NumpadMultiply:[0x0A,0x55,"Num*"],
+    NumpadSubtract:[0x0A,0x56,"Num-"],NumpadAdd:[0x0A,0x57,"Num+"],NumpadEnter:[0x0A,0x58,"NumEnt"],
+    Numpad1:[0x0A,0x59,"Num1"],Numpad2:[0x0A,0x5A,"Num2"],Numpad3:[0x0A,0x5B,"Num3"],
+    Numpad4:[0x0A,0x5C,"Num4"],Numpad5:[0x0A,0x5D,"Num5"],Numpad6:[0x0A,0x5E,"Num6"],
+    Numpad7:[0x0A,0x5F,"Num7"],Numpad8:[0x0A,0x60,"Num8"],Numpad9:[0x0A,0x61,"Num9"],
+    Numpad0:[0x0A,0x62,"Num0"],NumpadDecimal:[0x0A,0x63,"Num."],
+    ControlLeft:[0x09,0x01,"L-Ctrl"],ShiftLeft:[0x09,0x02,"L-Shift"],AltLeft:[0x09,0x04,"L-Alt"],MetaLeft:[0x09,0x08,"L-Win"],
+    ControlRight:[0x09,0x10,"R-Ctrl"],ShiftRight:[0x09,0x20,"R-Shift"],AltRight:[0x09,0x40,"R-Alt"],MetaRight:[0x09,0x80,"R-Win"],
+  };
+
+  // 原厂 keyboarddevice.xml + .rdata 0x0062E408 精确 98 键定义：[keyId, label, flexWidth, [defB0,defB1,defB2]]
+  // ({ gap: n } 为布局对齐间隔，使 6 行严格对齐 3098N 实机 19u 排列)
+  const KB_ROWS = [
+    [[0,"Esc",1,[0x20,0x00,0x29]],{gap:0.5},[1,"F1",1,[0x20,0x00,0x3A]],[2,"F2",1,[0x20,0x00,0x3B]],[3,"F3",1,[0x20,0x00,0x3C]],[4,"F4",1,[0x20,0x00,0x3D]],{gap:0.25},[5,"F5",1,[0x20,0x00,0x3E]],[6,"F6",1,[0x20,0x00,0x3F]],[7,"F7",1,[0x20,0x00,0x40]],[8,"F8",1,[0x20,0x00,0x41]],{gap:0.25},[9,"F9",1,[0x20,0x00,0x42]],[10,"F10",1,[0x20,0x00,0x43]],[11,"F11",1,[0x20,0x00,0x44]],[12,"F12",1,[0x20,0x00,0x45]],{gap:1.35},[56,"Del",1,[0x20,0x00,0x4C]],[35,"Ins",1,[0x20,0x00,0x49]],[37,"PgUp",1,[0x20,0x00,0x4B]],[58,"PgDn",1,[0x20,0x00,0x4E]]],
+    [[21,"`",1,[0x20,0x00,0x35]],[22,"1",1,[0x20,0x00,0x1E]],[23,"2",1,[0x20,0x00,0x1F]],[24,"3",1,[0x20,0x00,0x20]],[25,"4",1,[0x20,0x00,0x21]],[26,"5",1,[0x20,0x00,0x22]],[27,"6",1,[0x20,0x00,0x23]],[28,"7",1,[0x20,0x00,0x24]],[29,"8",1,[0x20,0x00,0x25]],[30,"9",1,[0x20,0x00,0x26]],[31,"0",1,[0x20,0x00,0x27]],[32,"-",1,[0x20,0x00,0x2D]],[33,"=",1,[0x20,0x00,0x2E]],[34,"Back",2,[0x20,0x00,0x2A]],{gap:0.35},[38,"Num",1,[0x20,0x00,0x53]],[39,"/",1,[0x20,0x00,0x54]],[40,"*",1,[0x20,0x00,0x55]],[41,"-",1,[0x20,0x00,0x56]]],
+    [[42,"Tab",1.5,[0x20,0x00,0x2B]],[43,"Q",1,[0x20,0x00,0x14]],[44,"W",1,[0x20,0x00,0x1A]],[45,"E",1,[0x20,0x00,0x08]],[46,"R",1,[0x20,0x00,0x15]],[47,"T",1,[0x20,0x00,0x17]],[48,"Y",1,[0x20,0x00,0x1C]],[49,"U",1,[0x20,0x00,0x18]],[50,"I",1,[0x20,0x00,0x0C]],[51,"O",1,[0x20,0x00,0x12]],[52,"P",1,[0x20,0x00,0x13]],[53,"[",1,[0x20,0x00,0x2F]],[54,"]",1,[0x20,0x00,0x30]],[55,"\\",1.5,[0x20,0x00,0x31]],{gap:0.35},[59,"7",1,[0x20,0x00,0x5F]],[60,"8",1,[0x20,0x00,0x60]],[61,"9",1,[0x20,0x00,0x61]],[119,"+",1,[0x20,0x00,0x57]]],
+    [[63,"Caps",1.75,[0x20,0x00,0x39]],[64,"A",1,[0x20,0x00,0x04]],[65,"S",1,[0x20,0x00,0x16]],[66,"D",1,[0x20,0x00,0x07]],[67,"F",1,[0x20,0x00,0x09]],[68,"G",1,[0x20,0x00,0x0A]],[69,"H",1,[0x20,0x00,0x0B]],[70,"J",1,[0x20,0x00,0x0D]],[71,"K",1,[0x20,0x00,0x0E]],[72,"L",1,[0x20,0x00,0x0F]],[73,";",1,[0x20,0x00,0x33]],[74,"'",1,[0x20,0x00,0x34]],[75,"Enter",2.25,[0x20,0x00,0x28]],{gap:0.35},[76,"4",1,[0x20,0x00,0x5C]],[77,"5",1,[0x20,0x00,0x5D]],[78,"6",1,[0x20,0x00,0x5E]],{gap:1}],
+    [[84,"LShift",2.25,[0x20,0x02,0x00]],[85,"Z",1,[0x20,0x00,0x1D]],[86,"X",1,[0x20,0x00,0x1B]],[87,"C",1,[0x20,0x00,0x06]],[88,"V",1,[0x20,0x00,0x19]],[89,"B",1,[0x20,0x00,0x05]],[90,"N",1,[0x20,0x00,0x11]],[91,"M",1,[0x20,0x00,0x10]],[92,",",1,[0x20,0x00,0x36]],[93,".",1,[0x20,0x00,0x37]],[94,"/",1,[0x20,0x00,0x38]],[95,"RShift",1.75,[0x20,0x20,0x00]],[96,"↑",1,[0x20,0x00,0x52]],{gap:0.35},[97,"1",1,[0x20,0x00,0x59]],[98,"2",1,[0x20,0x00,0x5A]],[99,"3",1,[0x20,0x00,0x5B]],[118,"Ent",1,[0x20,0x00,0x58]]],
+    [[105,"LCtrl",1.25,[0x20,0x01,0x00]],[106,"Win",1.25,[0x20,0x08,0x00]],[107,"LAlt",1.25,[0x20,0x04,0x00]],[108,"Space",6.25,[0x20,0x00,0x2C]],[109,"RAlt",1,[0x20,0x40,0x00]],[110,"Fn",1,[0xA0,0x01,0x00]],[112,"RCtrl",1,[0x20,0x10,0x00]],[113,"←",1,[0x20,0x00,0x50]],[114,"↓",1,[0x20,0x00,0x51]],[115,"→",1,[0x20,0x00,0x4F]],{gap:0.35},[116,"0",1,[0x20,0x00,0x62]],[117,".",1,[0x20,0x00,0x63]],{gap:1}]
+  ];
+  const KB_KEY_MAP = {};
+  KB_ROWS.forEach(r => r.forEach(item => {
+    if (Array.isArray(item)) KB_KEY_MAP[item[0]] = { id: item[0], label: item[1], w: item[2], def: item[3] };
+  }));
+
+  // === 运行状态 ===
+  const STORE_KEY = "akko3098n_webhid_state_v2";
+  let dev = null;
+  let pending = null;        // { expectedCmd, resolve }
+  let selectedMode = 8;
+  let lastCfg = null;        // Uint8Array(36) 最近读取的配置块
+  let capInfo = null;        // Uint8Array(34) 能力表
+  let defaultMatrixRaw = null; // Uint8Array(cap[5]*3) CMD 0x07 硬件出厂矩阵
+  let currentMatrixRaw = null; // Uint8Array(cap[5]*3) 当前生效矩阵 (510B)
+  let keyIdToSlot = {};      // { keyId -> hwSlot(0..169) }，对齐原厂 0x45AF60 动态匹配
+  let appliedRemaps = {};    // { keyId -> [b0, b1, b2] } 已写入键盘的改键
+  let stagedKeys = {};       // { keyId -> { bytes: [b0,b1,b2], isDefault?: bool } } 待写入暂存
+  let selectedKeyId = null;
+  let macroList = [{ name: "宏 1", steps: [] }]; // 板载宏数组（索引 0, 1, 2... 对应 0x70/0x71 的 b1）
+  let selectedMacroIdx = 0;
+  let macrosDirty = false;
+  let recording = false;
+  let lastRecTs = 0;
+  let lastAction = null;
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      const s = JSON.parse(raw);
+      if (s.keyIdToSlot && typeof s.keyIdToSlot === "object") keyIdToSlot = s.keyIdToSlot;
+      if (s.appliedRemaps && typeof s.appliedRemaps === "object") appliedRemaps = s.appliedRemaps;
+      if (Array.isArray(s.macroList) && s.macroList.length) macroList = s.macroList;
+    } catch {}
+  }
+  function saveLocalState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ keyIdToSlot, appliedRemaps, macroList }));
+    } catch {}
+  }
+  loadLocalState();
+
+  const $ = (id) => document.getElementById(id);
+  const hex = (arr) => Array.from(arr).map(b => b.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+  const bytesEq = (a, b) => a && b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+
+  function log(msg) {
+    const t = new Date().toLocaleTimeString();
+    const box = $("logBox");
+    box.textContent += `[${t}] ${msg}\n`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function showBanner(msg, type = "warn", retryFn = null) {
+    const b = $("banner");
+    b.className = "banner show " + (type === "err" ? "err" : type === "ok" ? "ok" : "");
+    $("bannerMsg").textContent = msg;
+    lastAction = retryFn;
+    $("bannerRetry").style.display = retryFn ? "inline-block" : "none";
+  }
+  window.hideBanner = () => $("banner").classList.remove("show");
+
+  function setConnected(ok) {
+    $("statusDot").className = "dot " + (ok ? "on" : "");
+    $("statusText").textContent = ok ? (dev.productName || "AKKO 3098N") : "未连接键盘";
+    $("btnConnect").textContent = ok ? "断开连接" : "连接 3098N";
+    ["btnBattery","btnReadCfg","btnApplyLight","btnLightOff","btnLightWhite","btnLightWave",
+     "btnReadKeys","btnResetAllKeys","btnWriteKeys","btnWriteMacros",
+     "btnReadSys","btnApplySys","btnReadCap","btnDumpCfg"]
+      .forEach(id => $(id).disabled = !ok);
+    if (ok) {
+      $("devInfo").innerHTML =
+        `设备名称：<strong>${dev.productName || "AKKO 2.4G wireless Keyboard"}</strong><br/>` +
+        `VID:PID：<code>${dev.vendorId.toString(16).toUpperCase().padStart(4,"0")}:${dev.productId.toString(16).toUpperCase().padStart(4,"0")}</code><br/>` +
+        `接口通道：<code>FF1C:0092</code>（64B Report 0x04）`;
+    } else {
+      $("batteryPill").innerHTML = `电量：<strong>--%</strong>`;
+      lastCfg = null; capInfo = null; defaultMatrixRaw = null; currentMatrixRaw = null;
+    }
+  }
+
+  // === 精确 63 字节 Report 0x04 Payload 构造器（对应 64B 包的 buf[1..64]）===
+  // buf[0]=0x04 (WebHID reportId)
+  // payload[0..1] = sum(payload[2..63]) LE
+  // payload[2]    = cmd
+  // payload[3]    = size
+  // payload[4..5] = offset LE
+  // payload[6]    = 0x00 (reply status: 0x01=OK, 0xFF=ERR, 0xFE=BUSY)
+  // payload[7..]  = data (up to 56 bytes)
+  function buildPacket(cmd, size = 0, offset = 0, data = null) {
+    const p = new Uint8Array(63);
+    p[2] = cmd;
+    p[3] = size & 0xFF;
+    p[4] = offset & 0xFF;
+    p[5] = (offset >> 8) & 0xFF;
+    p[6] = 0x00;
+    if (data) {
+      const n = Math.min(data.length, 56);
+      for (let i = 0; i < n; i++) p[7 + i] = data[i];
+    }
+    let sum = 0;
+    for (let i = 2; i < 63; i++) sum = (sum + p[i]) & 0xFFFF;
+    p[0] = sum & 0xFF;
+    p[1] = (sum >> 8) & 0xFF;
+    return p;
+  }
+
+  function isAsleepReply(r) {
+    return !r || (r.length >= 3 && r[0] === 0xAA && r[1] === 0x00 && r[2] === 0xAA);
+  }
+
+  function onInputReport(e) {
+    if (e.reportId !== REPORT_ID) return;
+    const data = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+    // 忽略后台 BatteryHub-Portable 轮询产生的非当前期望包，防止串包！
+    if (pending) {
+      const asleep = isAsleepReply(data);
+      if (asleep || data[2] === pending.expectedCmd) {
+        log(`RX [04]: ${hex(data.slice(0, 22))}`);
+        const fn = pending.resolve;
+        pending = null;
+        fn(data);
+        return;
+      }
+    }
+    // 顺便从后台 BatteryHub 轮询的 0x1A 包里被动更新电量
+    if (data[2] === CMD.BATTERY && data[6] === 0x01 && data[7] >= 1 && data[7] <= 100) {
+      $("batteryPill").innerHTML = `电量：<strong>${data[7]}%</strong>`;
+    }
+  }
+
+  async function sendCmd(cmd, size = 0, offset = 0, data = null, timeoutMs = 800) {
+    if (!dev || !dev.opened) throw new Error("未连接设备");
+    const payload = buildPacket(cmd, size, offset, data);
+    for (let retry = 0; retry < 3; retry++) {
+      log(`TX [04]: ${hex(payload.slice(0, 22))}`);
+      const resp = await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          if (pending && pending.resolve === resolve) pending = null;
+          resolve(null);
+        }, timeoutMs);
+        pending = {
+          expectedCmd: cmd,
+          resolve: (d) => { clearTimeout(timer); resolve(d); }
+        };
+        dev.sendReport(REPORT_ID, payload).catch(() => {
+          clearTimeout(timer); pending = null; resolve(null);
+        });
+      });
+      if (isAsleepReply(resp)) throw new Error("ASLEEP");
+      if (resp[6] === 0xFE) { // BUSY: 等待 30ms 重试
+        await new Promise(r => setTimeout(r, 30));
+        continue;
+      }
+      if (resp[6] === 0xFF) throw new Error(`固件返回错误 (cmd=0x${cmd.toString(16)})`);
+      return resp;
+    }
+    throw new Error("设备忙超时 (0xFE)");
+  }
+
+  async function readChunked(cmd, offset, totalLen) {
+    const out = new Uint8Array(totalLen);
+    let pos = 0;
+    while (pos < totalLen) {
+      const n = Math.min(CHUNK_MAX, totalLen - pos);
+      const r = await sendCmd(cmd, n, offset + pos, null, 900);
+      out.set(r.slice(7, 7 + n), pos);
+      pos += n;
+    }
+    return out;
+  }
+
+  async function writeChunked(cmd, offset, bytes) {
+    let pos = 0;
+    while (pos < bytes.length) {
+      const n = Math.min(CHUNK_MAX, bytes.length - pos);
+      await sendCmd(cmd, n, offset + pos, bytes.slice(pos, pos + n), 900);
+      pos += n;
+    }
+  }
+
+  async function runTransaction(fn, sendEndDynFirst = false) {
+    if (sendEndDynFirst) {
+      try { await sendCmd(CMD.END_DYN, 0, 0, null, 400); } catch {}
+    }
+    let began = false;
+    try {
+      await sendCmd(CMD.BEGIN, 0, 0, null, 700);
+      began = true;
+    } catch (e) {
+      if (e.message === "ASLEEP") throw e;
+      // 有线模式 (320F:506A) 或上一次会话未关闭时 CMD 0x01 可能返回 0xFF：
+      // 先尝试发一次 CMD 0x02 清理会话再重试；若仍返回 0xFF，按原厂驱动 (0x45A06A/0x45AE15) 策略继续执行后续命令
+      log(`提示：CMD 0x01 返回异常 (${e.message})，尝试发 CMD 0x02 重置会话并兼容有线模式...`);
+      try { await sendCmd(CMD.END, 0, 0, null, 400); } catch {}
+      try {
+        await sendCmd(CMD.BEGIN, 0, 0, null, 500);
+        began = true;
+      } catch (e2) {
+        if (e2.message === "ASLEEP") throw e2;
+        log("提示：CMD 0x01 在当前模式被忽略，按原厂驱动策略继续执行");
+      }
+    }
+    try {
+      return await fn();
+    } finally {
+      if (began) {
+        await new Promise(r => setTimeout(r, 15));
+        try { await sendCmd(CMD.END, 0, 0, null, 500); } catch {}
+      }
+    }
+  }
+
+  async function safeRun(action, retryOnWake = true) {
+    try {
+      hideBanner();
+      await action();
+    } catch (err) {
+      if (err.message === "ASLEEP") {
+        showBanner("键盘已进入 2.4G 浅休眠（10 秒无按键），请轻按一下 Shift 键唤醒后重试。", "warn", retryOnWake ? action : null);
+      } else {
+        log(`ERROR: ${err.message}`);
+        showBanner(`操作失败：${err.message}`, "err");
+      }
+    }
+  }
+
+  $("bannerRetry").onclick = async () => {
+    if (!lastAction) return;
+    const act = lastAction;
+    showBanner("正在等待唤醒（请在 15 秒内轻按一下键盘 Shift 键）...", "warn", null);
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+      try {
+        await act();
+        return;
+      } catch (e) {
+        if (e.message !== "ASLEEP") { showBanner(`执行出错：${e.message}`, "err"); return; }
+        await new Promise(r => setTimeout(r, 400));
+      }
+    }
+    showBanner("等待唤醒超时，请确认键盘在 2.4G 模式且已开机。", "err", act);
+  };
+
+  // === 连接 / 断开 ===
+  $("btnConnect").onclick = async () => {
+    if (!navigator.hid) {
+      showBanner("当前浏览器不支持 WebHID，请用 Edge / Chrome 打开。", "err");
+      return;
+    }
+    if (dev && dev.opened) {
+      dev.removeEventListener("inputreport", onInputReport);
+      await dev.close();
+      dev = null; setConnected(false); log("已断开设备");
+      return;
+    }
+    try {
+      const devices = await navigator.hid.requestDevice({
+        filters: [{ vendorId: VID, usagePage: USAGE_PAGE, usage: USAGE_ID }]
+      });
+      if (!devices.length) return;
+      dev = devices[0];
+      await dev.open();
+      dev.addEventListener("inputreport", onInputReport);
+      setConnected(true);
+      log(`已连接: ${dev.productName} (${dev.vendorId.toString(16)}:${dev.productId.toString(16)})`);
+      await safeRun(async () => {
+        try {
+          await readBattery();
+        } catch (be) {
+          if (be.message === "ASLEEP") throw be;
+          // 有线模式 (320F:506A) 可能不支持 0x1A 无线电量查询，不阻断后续读取配置
+          log(`电量查询跳过 (${be.message})`);
+          if (dev && dev.productId === 0x506A) {
+            $("batteryPill").innerHTML = `电量：<strong>有线供电</strong>`;
+          }
+        }
+        await readConfigBlock();
+      });
+    } catch (e) {
+      log(`连接失败: ${e.message}`);
+      showBanner(`连接失败：${e.message}`, "err");
+    }
+  };
+
+  // === 1. 电量 (0x1A, buf[4]=0x06) ===
+  async function readBattery() {
+    const r = await runTransaction(() => sendCmd(CMD.BATTERY, 0x06, 0, null, 700));
+    const pct = r[7];
+    if (pct >= 1 && pct <= 100) {
+      $("batteryPill").innerHTML = `电量：<strong>${pct}%</strong>`;
+      log(`实时电量: ${pct}% (state=0x${r[8].toString(16).padStart(2,"0")})`);
+    }
+  }
+  $("btnBattery").onclick = () => safeRun(readBattery);
+
+  // === 2. 读取/写入 36 字节配置块 (CMD 0x05 / 0x06, len = 0x24, profile 步长 0x40) ===
+  // 实测 Diff 确认：
+  //   0x00: profile (0..2)
+  //   0x01: LED Mode (0x01..0x15)
+  //   0x02: Brightness (0..4)
+  //   0x03: Speed (4 - uiSpeed)
+  //   0x04: Direction (0/1)
+  //   0x05: MultiColor (0xFF=七彩, 0x00=单色)
+  //   0x06..08: R, G, B
+  //   0x13: WFlag (1=WASD互换), 0x14: Key6Flag (1=6键无冲), 0x15: WinEnable (0=锁定Win, 1=启用Win), 0x16: PollingRate
+  //   0x1B: 背光总开关 (0x00=关灯, 0x01=开灯)
+  const CFG_LEN = 0x24;
+  const PROFILE_STRIDE = 0x40;
+
+  function syncUiFromCfg(cfg) {
+    lastCfg = new Uint8Array(cfg);
+    selectedMode = cfg[1];
+    renderModes();
+    $("inBacklightOn").checked = cfg[0x1B] !== 0;
+    $("inBright").value = Math.min(4, cfg[2]); $("valBright").textContent = $("inBright").value;
+    const uiSpeed = Math.max(0, Math.min(4, 4 - cfg[3]));
+    $("inSpeed").value = uiSpeed; $("valSpeed").textContent = uiSpeed;
+    $("inDir").value = cfg[4] ? "1" : "0";
+    $("inRainbow").checked = cfg[5] !== 0;
+    const hexCol = "#" + [cfg[6], cfg[7], cfg[8]].map(x => x.toString(16).padStart(2,"0")).join("");
+    $("inColor").value = hexCol; $("valColor").textContent = hexCol.toUpperCase();
+    $("inWFlag").checked = cfg[0x13] !== 0;
+    $("inKey6").checked = cfg[0x14] !== 0;
+    $("inWinLock").checked = cfg[0x15] === 0; // 实测 Fn+Win 确认：0x00=锁定 Win，0x01=启用 Win
+    $("inPolling").value = String(Math.min(3, cfg[0x16]));
+  }
+
+  async function readConfigBlock() {
+    const cfg = await runTransaction(async () => {
+      const p0 = await readChunked(CMD.READ_CFG, 0, 1);
+      const profile = p0[0] > 3 ? 0 : p0[0];
+      const blk = await readChunked(CMD.READ_CFG, profile * PROFILE_STRIDE, CFG_LEN);
+      blk[0] = profile;
+      return blk;
+    });
+    log(`CFG[0x24] (profile=${cfg[0]}): ${hex(cfg)}`);
+    syncUiFromCfg(cfg);
+    const blText = cfg[0x1B] ? "开启" : "已关闭(0x1B=0)";
+    const modeName = LIGHT_MODES.find(m => m.id === cfg[1])?.name || `0x${cfg[1].toString(16)}`;
+    showBanner(`已同步配置：背光${blText} | 灯效=${modeName}(0x${cfg[1].toString(16).padStart(2,"0")}) | 亮度=${cfg[2]} | 七彩=${cfg[5] ? "开" : "关"}`, "ok");
+    return cfg;
+  }
+
+  function hexToRgb(h) {
+    const n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  async function writeConfigModified(mutator, okText) {
+    await runTransaction(async () => {
+      // Read-Modify-Write 保证其他字段零破坏（按 24 字节分片）
+      const p0 = await readChunked(CMD.READ_CFG, 0, 1);
+      const profile = p0[0] > 3 ? 0 : p0[0];
+      const cfg = await readChunked(CMD.READ_CFG, profile * PROFILE_STRIDE, CFG_LEN);
+      cfg[0] = profile;
+      mutator(cfg);
+      log(`WRITE CFG[0x24]: ${hex(cfg)}`);
+      await writeChunked(CMD.WRITE_CFG, profile * PROFILE_STRIDE, cfg);
+      lastCfg = new Uint8Array(cfg);
+      syncUiFromCfg(cfg);
+    }, false);
+    showBanner(okText, "ok");
+  }
+
+  // 灯光 UI
+  function renderModes() {
+    const grid = $("modeGrid");
+    grid.innerHTML = "";
+    LIGHT_MODES.forEach(m => {
+      const btn = document.createElement("button");
+      btn.className = "mode-btn" + (m.id === selectedMode ? " active" : "");
+      btn.innerHTML = `<strong>${m.name}</strong><span>${m.sub} (0x${m.id.toString(16).toUpperCase().padStart(2,"0")})</span>`;
+      btn.onclick = () => { selectedMode = m.id; renderModes(); };
+      grid.appendChild(btn);
+    });
+  }
+  renderModes();
+
+  const swBox = $("swatches");
+  SWATCHES.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "swatch"; b.style.background = c;
+    b.onclick = () => { $("inColor").value = c; $("valColor").textContent = c.toUpperCase(); $("inRainbow").checked = false; };
+    swBox.appendChild(b);
+  });
+  $("inBright").oninput = (e) => $("valBright").textContent = e.target.value;
+  $("inSpeed").oninput = (e) => $("valSpeed").textContent = e.target.value;
+  $("inColor").oninput = (e) => { $("valColor").textContent = e.target.value.toUpperCase(); $("inRainbow").checked = false; };
+
+  let lastSnapshot = null;
+  async function snapshotDiff() {
+    const dump = await runTransaction(() => readChunked(CMD.READ_CFG, 0, 0x80));
+    log("=== DUMP 0x00..0x7F (128B, 24B chunks) ===");
+    for (let o = 0; o < 0x80; o += 16) {
+      log(`  @0x${o.toString(16).padStart(2,"0")}: ${hex(dump.slice(o, o + 16))}`);
+    }
+    if (lastSnapshot) {
+      const diffs = [];
+      for (let i = 0; i < dump.length; i++) {
+        if (dump[i] !== lastSnapshot[i]) {
+          diffs.push(`0x${i.toString(16).padStart(2,"0")}: ${lastSnapshot[i].toString(16).padStart(2,"0")} -> ${dump[i].toString(16).padStart(2,"0")}`);
+        }
+      }
+      log(diffs.length ? `>>> DIFF (${diffs.length} bytes changed): ${diffs.join(", ")}` : ">>> DIFF: 无变化");
+      showBanner(diffs.length ? `发现 ${diffs.length} 处字节变化，请看日志！` : "与上次快照相比无变化", "ok");
+    } else {
+      showBanner("已保存第 1 次快照（0x00..0x7F）！现在用键盘快捷键开关灯或切灯效，再点一次本按钮即可自动对比变化字节。", "ok");
+    }
+    lastSnapshot = dump;
+  }
+
+  $("btnReadCfg").onclick = () => safeRun(readConfigBlock);
+  $("btnReadSys").onclick = () => safeRun(readConfigBlock);
+  $("btnDumpCfg").onclick = () => safeRun(snapshotDiff);
+
+  $("btnApplyLight").onclick = () => safeRun(() => writeConfigModified((cfg) => {
+    const [r, g, b] = hexToRgb($("inColor").value);
+    cfg[1] = selectedMode;
+    cfg[2] = Number($("inBright").value);
+    cfg[3] = 4 - Number($("inSpeed").value);
+    cfg[4] = Number($("inDir").value);
+    cfg[5] = $("inRainbow").checked ? 0xFF : 0x00;
+    cfg[6] = r; cfg[7] = g; cfg[8] = b;
+    cfg[0x1B] = $("inBacklightOn").checked ? 1 : 0;
+  }, "灯光已写入键盘！"));
+
+  $("btnLightOff").onclick = () => safeRun(() => writeConfigModified((cfg) => {
+    cfg[0x1B] = 0; // 关闭背光总开关（保留原灯效与颜色）
+  }, "已关闭背光总开关 (0x1B=0)！"));
+
+  $("btnLightWhite").onclick = () => safeRun(() => writeConfigModified((cfg) => {
+    cfg[1] = 1; // 0x01 常亮
+    cfg[2] = 4;
+    cfg[5] = 0x00; // 关闭七彩
+    cfg[6] = 255; cfg[7] = 255; cfg[8] = 255;
+    cfg[0x1B] = 1; // 开启背光总开关
+  }, "已切换为常亮白光！"));
+
+  $("btnLightWave").onclick = () => safeRun(() => writeConfigModified((cfg) => {
+    cfg[1] = 0x12; // 曲线波浪（Profile 1 出厂默认）
+    cfg[2] = 4;
+    cfg[3] = 2;
+    cfg[4] = 0;
+    cfg[5] = 0xFF; // 七彩
+    cfg[6] = 0; cfg[7] = 0; cfg[8] = 0;
+    cfg[0x1B] = 1;
+  }, "已恢复出厂曲线波浪灯效！"));
+
+  $("btnApplySys").onclick = () => safeRun(() => writeConfigModified((cfg) => {
+    cfg[0x13] = $("inWFlag").checked ? 1 : 0;
+    cfg[0x14] = $("inKey6").checked ? 1 : 0;
+    cfg[0x15] = $("inWinLock").checked ? 0 : 1; // 实测 Fn+Win 确认：0x00=锁定 Win，0x01=启用 Win
+    cfg[0x16] = Number($("inPolling").value);
+  }, "系统设置已写入键盘！"));
+
+  // === 3. 能力表 (CMD 0x03)、98 键动态矩阵匹配 (0x07/0x08/0x09) 与板载宏 (0x15) ===
+  function updateDevInfoFromCap(cap) {
+    const keySlots = cap[5];
+    const macroBytes = cap[6] * 128;
+    $("devInfo").innerHTML =
+      `设备名称：<strong>${dev.productName || "AKKO 2.4G wireless Keyboard"}</strong><br/>` +
+      `VID:PID：<code>${dev.vendorId.toString(16).toUpperCase().padStart(4,"0")}:${dev.productId.toString(16).toUpperCase().padStart(4,"0")}</code><br/>` +
+      `板载按键矩阵槽位：<strong>${keySlots}</strong>（共 ${keySlots * 3} 字节，列优先）<br/>` +
+      `板载宏容量：<strong>${cap[6]} 块</strong>（${macroBytes} 字节）`;
+    updateMacroMemInfo();
+  }
+
+  async function readCapabilities() {
+    const cap = await runTransaction(() => readChunked(CMD.READ_CAP, 0, 0x22));
+    capInfo = cap;
+    log(`CAP[0x22]: ${hex(cap)}`);
+    log(`  magic=${cap[0].toString(16)} ${cap[1].toString(16)}, keySlots=${cap[5]} (table=${cap[5]*3}B), macroBlocks=${cap[6]} (${cap[6]*128}B)`);
+    updateDevInfoFromCap(cap);
+    showBanner(`已读取板载能力表：${cap[5]} 个槽位，宏空间 ${cap[6] * 128} 字节`, "ok");
+    return cap;
+  }
+  $("btnReadCap").onclick = () => safeRun(readCapabilities);
+
+  // 原厂 3 字节键码精确解码器（对齐 0x40AC14..0x40AE3D / 0x66ACC0..0x66AE9F）
+  function decodeKey3(b0, b1, b2) {
+    if (b0 === 0 && b1 === 0 && b2 === 0) return "禁用";
+    if (b0 === 0xA0 && b1 === 0x01 && b2 === 0x00) return "Fn";
+    if (b0 === 0x20) {
+      if (b2 === 0x00 && b1 !== 0x00) {
+        // 独立修饰键：[0x20, modBitmask, 0x00]
+        const names = MOD_BITS.filter(([bit]) => (b1 & bit) !== 0).map(([, full]) => full);
+        return names.length ? names.join("+") : `Mod 0x${b1.toString(16)}`;
+      }
+      const k = HID_KEY_MAP[b2] || `0x${b2.toString(16).toUpperCase().padStart(2,"0")}`;
+      const mods = MOD_BITS.filter(([bit]) => (b1 & bit) !== 0).map(([, , shortName]) => shortName);
+      return mods.length ? `${mods.join("+")}+${k}` : k;
+    }
+    if (b0 === 0x30) {
+      const usage = b1 | (b2 << 8);
+      return MEDIA_KEY_MAP[usage] || `媒体 0x${usage.toString(16).toUpperCase()}`;
+    }
+    if (b0 === 0x10) {
+      return MOUSE_KEY_MAP[b1] || `鼠标 0x${b1.toString(16).toUpperCase()}`;
+    }
+    if (b0 === 0x40) {
+      return SYS_KEY_MAP[b1] || `系统 0x${b1.toString(16).toUpperCase()}`;
+    }
+    if (b0 === 0x70) {
+      const mName = macroList[b1]?.name || `宏#${b1 + 1}`;
+      return `宏:${mName}`;
+    }
+    if (b0 === 0x71) {
+      const mName = macroList[b1]?.name || `宏#${b1 + 1}`;
+      return `宏:${mName}×${b2}`;
+    }
+    return `${b0.toString(16).padStart(2,"0")}${b1.toString(16).padStart(2,"0")}${b2.toString(16).padStart(2,"0")}`.toUpperCase();
+  }
+
+  function getEffectiveKeyBytes(keyId) {
+    if (stagedKeys[keyId]) return stagedKeys[keyId].bytes;
+    if (appliedRemaps[keyId]) return appliedRemaps[keyId];
+    const slot = keyIdToSlot[keyId];
+    if (currentMatrixRaw && slot !== undefined && slot * 3 + 2 < currentMatrixRaw.length) {
+      const o = slot * 3;
+      return [currentMatrixRaw[o], currentMatrixRaw[o + 1], currentMatrixRaw[o + 2]];
+    }
+    return KB_KEY_MAP[keyId].def;
+  }
+
+  function rebuildCurrentMatrixFromLocal() {
+    if (!defaultMatrixRaw) return;
+    const mat = new Uint8Array(defaultMatrixRaw);
+    for (const [keyIdStr, bytes] of Object.entries(appliedRemaps)) {
+      const slot = keyIdToSlot[Number(keyIdStr)];
+      if (slot !== undefined && slot * 3 + 2 < mat.length) {
+        mat[slot * 3] = bytes[0];
+        mat[slot * 3 + 1] = bytes[1];
+        mat[slot * 3 + 2] = bytes[2];
+      }
+    }
+    currentMatrixRaw = mat;
+  }
+
+  // 对齐原厂 CEevisionKeyboardDevice (0x45A040 + 0x45AF60)：
+  // 1) 读 CMD 0x03 能力表拿到 slots=170 (510B)
+  // 2) 读 CMD 0x07 硬件出厂矩阵 (510B, 列优先)
+  // 3) 用 98 键的出厂 3 字节键码在 0x07 矩阵中精确匹配每个按键的真实硬件槽位 hwSlot (0..169)
+  // 4) 尝试只读探测 CMD 0x08 读回当前改键表；若固件未实现 0x08，则与原厂驱动一致用本地记录叠加在出厂矩阵上
+  async function readKeyMatrix() {
+    const res = await runTransaction(async () => {
+      const cap = await readChunked(CMD.READ_CAP, 0, 0x22);
+      capInfo = cap;
+      const slots = cap[5] || 170;
+      const total = Math.min(512, slots * 3);
+      log(`读取出厂按键矩阵 (CMD 0x07): slots=${slots}, total=${total}B`);
+      const defMat = await readChunked(CMD.READ_KEYS, 0, total);
+
+      // 探测固件是否支持 CMD 0x08 读回当前生效按键表（只读安全）
+      let curMat = null;
+      try {
+        const probe = await sendCmd(CMD.READ_CUR_KEYS, CHUNK_MAX, 0, null, 500);
+        const firstChunk = probe.slice(7, 7 + CHUNK_MAX);
+        const hasData = firstChunk.some(b => b !== 0);
+        if (probe[6] === 0x01 && hasData) {
+          log("检测到固件支持 CMD 0x08 读回当前按键表，正在读取完整 510B...");
+          const full = new Uint8Array(total);
+          full.set(firstChunk.slice(0, Math.min(CHUNK_MAX, total)), 0);
+          let pos = CHUNK_MAX;
+          while (pos < total) {
+            const n = Math.min(CHUNK_MAX, total - pos);
+            const r = await sendCmd(CMD.READ_CUR_KEYS, n, pos, null, 900);
+            full.set(r.slice(7, 7 + n), pos);
+            pos += n;
+          }
+          curMat = full;
+        }
+      } catch {
+        log("固件不支持 CMD 0x08 读回（与原厂驱动一致：CMD 0x07 返回出厂 ROM 矩阵用于定位硬件槽位）");
+      }
+      return { cap, slots, defMat, curMat };
+    });
+
+    updateDevInfoFromCap(res.cap);
+    defaultMatrixRaw = res.defMat;
+
+    // 精确执行原厂 0x45AF60 动态槽位匹配
+    const newSlotMap = {};
+    const missing = [];
+    let matchedCount = 0;
+    for (const k of Object.values(KB_KEY_MAP)) {
+      let found = -1;
+      for (let s = 0; s < res.slots; s++) {
+        const o = s * 3;
+        if (res.defMat[o] === k.def[0] && res.defMat[o + 1] === k.def[1] && res.defMat[o + 2] === k.def[2]) {
+          found = s;
+          break;
+        }
+      }
+      if (found >= 0) {
+        newSlotMap[k.id] = found;
+        matchedCount++;
+      } else if (keyIdToSlot[k.id] !== undefined) {
+        newSlotMap[k.id] = keyIdToSlot[k.id];
+        matchedCount++;
+      } else {
+        missing.push(k.label);
+      }
+    }
+    keyIdToSlot = newSlotMap;
+
+    if (res.curMat) {
+      currentMatrixRaw = res.curMat;
+      // 根据硬件实际读回的表同步 appliedRemaps
+      const synced = {};
+      for (const k of Object.values(KB_KEY_MAP)) {
+        const s = keyIdToSlot[k.id];
+        if (s !== undefined && s * 3 + 2 < res.curMat.length) {
+          const cur = [res.curMat[s * 3], res.curMat[s * 3 + 1], res.curMat[s * 3 + 2]];
+          if (!bytesEq(cur, k.def)) synced[k.id] = cur;
+        }
+      }
+      appliedRemaps = synced;
+    } else {
+      rebuildCurrentMatrixFromLocal();
+    }
+
+    saveLocalState();
+    const samples = [0, 1, 43, 84, 110].map(id => `${KB_KEY_MAP[id].label}=槽#${keyIdToSlot[id] ?? "?"}`).join(", ");
+    log(`矩阵定位完成：${matchedCount}/98 键已匹配 (${samples})${missing.length ? " | 未匹配: " + missing.join(",") : ""}`);
+    $("slotMatchInfo").textContent = `（已匹配 ${matchedCount}/98 个硬件槽位${res.curMat ? " · 已从硬件同步当前改键" : ""}）`;
+    renderKeyboard();
+    if (selectedKeyId !== null) updateKeyEditorHeader(selectedKeyId);
+    showBanner(`已完成 98 键硬件矩阵定位（匹配 ${matchedCount}/98 键）！现在点击任意按键即可准确查看与改键。`, "ok");
+  }
+
+  // 构建 510B 写入缓冲并通过 CMD 0x09 写入板载（profile=0, offset=0, 24B 分片）
+  async function writeKeyMatrix() {
+    if (!defaultMatrixRaw) {
+      log("尚未读取硬件矩阵，自动先执行 CMD 0x07 定位 98 键槽位...");
+      await readKeyMatrix();
+    }
+    const stagedIds = Object.keys(stagedKeys);
+    if (!stagedIds.length) {
+      showBanner("当前没有暂存的按键修改（请先选键并点击「暂存修改」）。", "warn");
+      return;
+    }
+
+    // 检查是否有按键绑定了宏且宏有未写入的改动
+    const nextRemaps = { ...appliedRemaps };
+    let usesMacro = false;
+    for (const idStr of stagedIds) {
+      const id = Number(idStr);
+      const st = stagedKeys[id];
+      if (st.isDefault || bytesEq(st.bytes, KB_KEY_MAP[id].def)) {
+        delete nextRemaps[id];
+      } else {
+        nextRemaps[id] = [...st.bytes];
+      }
+    }
+    for (const b of Object.values(nextRemaps)) {
+      if (b[0] === 0x70 || b[0] === 0x71) usesMacro = true;
+    }
+    if (usesMacro && macrosDirty) {
+      log("检测到绑定了尚未写入的宏，自动先执行 CMD 0x15 写入板载宏...");
+      await writeMacrosToBoard(true);
+    }
+
+    const out = new Uint8Array(defaultMatrixRaw);
+    for (const [idStr, bytes] of Object.entries(nextRemaps)) {
+      const id = Number(idStr);
+      const slot = keyIdToSlot[id];
+      if (slot === undefined) throw new Error(`按键 ${KB_KEY_MAP[id]?.label || id} 未匹配到硬件槽位`);
+      const off = slot * 3;
+      if (off + 2 < out.length) {
+        out[off] = bytes[0];
+        out[off + 1] = bytes[1];
+        out[off + 2] = bytes[2];
+      }
+    }
+
+    log(`WRITE KEYS (CMD 0x09): total=${out.length}B, activeRemaps=${Object.keys(nextRemaps).length}`);
+    await runTransaction(() => writeChunked(CMD.WRITE_KEYS, 0, out));
+    appliedRemaps = nextRemaps;
+    currentMatrixRaw = out;
+    stagedKeys = {};
+    saveLocalState();
+    renderKeyboard();
+    if (selectedKeyId !== null) updateKeyEditorHeader(selectedKeyId);
+    showBanner(`已将 ${stagedIds.length} 项改键写入键盘板载内存（CMD 0x09）！直接按键即可测试。`, "ok");
+  }
+
+  async function resetAllKeysToFactory() {
+    if (!confirm("确定要将键盘全部 98 键恢复为出厂默认键位吗？")) return;
+    if (!defaultMatrixRaw) await readKeyMatrix();
+    const out = new Uint8Array(defaultMatrixRaw);
+    log(`RESET KEYS (CMD 0x09): 写回 ${out.length}B 出厂默认矩阵`);
+    await runTransaction(() => writeChunked(CMD.WRITE_KEYS, 0, out));
+    appliedRemaps = {};
+    stagedKeys = {};
+    currentMatrixRaw = out;
+    saveLocalState();
+    renderKeyboard();
+    if (selectedKeyId !== null) updateKeyEditorHeader(selectedKeyId);
+    showBanner("已将全部 98 键恢复为出厂默认键位！", "ok");
+  }
+
+  $("btnReadKeys").onclick = () => safeRun(readKeyMatrix);
+  $("btnWriteKeys").onclick = () => safeRun(writeKeyMatrix);
+  $("btnResetAllKeys").onclick = () => safeRun(resetAllKeysToFactory);
+
+  // 初始化下拉选项
+  const hidSel = $("mapHidKey");
+  HID_KEYS.forEach(([code, label]) => {
+    const opt = document.createElement("option");
+    opt.value = code; opt.textContent = `${label} (0x${code.toString(16).toUpperCase().padStart(2,"0")})`;
+    hidSel.appendChild(opt);
+  });
+  const mediaSel = $("mapMediaKey");
+  MEDIA_KEYS.forEach(([usage, label]) => {
+    const opt = document.createElement("option");
+    opt.value = usage; opt.textContent = `${label} (0x${usage.toString(16).toUpperCase().padStart(4,"0")})`;
+    mediaSel.appendChild(opt);
+  });
+
+  function updateMapTypeBoxes(v) {
+    $("mapKeyBox").style.display = v === "key" ? "block" : "none";
+    $("mapMediaBox").style.display = v === "media" ? "block" : "none";
+    $("mapMouseBox").style.display = v === "mouse" ? "block" : "none";
+    $("mapSystemBox").style.display = v === "system" ? "block" : "none";
+    $("mapMacroBox").style.display = v === "macro" ? "block" : "none";
+  }
+  $("mapType").onchange = (e) => updateMapTypeBoxes(e.target.value);
+  $("mapMacroMode").onchange = (e) => {
+    $("mapMacroRepeatRow").style.display = e.target.value === "4" ? "block" : "none";
+  };
+
+  function syncEditorFromBytes(keyId, bytes) {
+    const [b0, b1, b2] = bytes;
+    const def = KB_KEY_MAP[keyId].def;
+    document.querySelectorAll(".modChk").forEach(c => c.checked = false);
+
+    if (b0 === 0xA0 && b1 === 0x01 && b2 === 0x00) {
+      $("mapType").value = "default";
+      updateMapTypeBoxes("default");
+      return;
+    }
+    if (b0 === 0 && b1 === 0 && b2 === 0) {
+      $("mapType").value = "disable";
+      updateMapTypeBoxes("disable");
+      return;
+    }
+    if (b0 === 0x20) {
+      $("mapType").value = "key";
+      updateMapTypeBoxes("key");
+      if (b2 === 0x00 && b1 !== 0x00 && (b1 & (b1 - 1)) === 0) {
+        // 单一独立修饰键 -> 选中 0xE0..0xE7
+        const bitIdx = Math.round(Math.log2(b1));
+        $("mapHidKey").value = String(0xE0 + bitIdx);
+      } else {
+        $("mapHidKey").value = HID_KEY_MAP[b2] ? String(b2) : "4";
+        document.querySelectorAll(".modChk").forEach(c => {
+          c.checked = (b1 & Number(c.value)) !== 0;
+        });
+      }
+      return;
+    }
+    if (b0 === 0x30) {
+      $("mapType").value = "media";
+      updateMapTypeBoxes("media");
+      const usage = b1 | (b2 << 8);
+      if (MEDIA_KEY_MAP[usage]) $("mapMediaKey").value = String(usage);
+      return;
+    }
+    if (b0 === 0x10) {
+      $("mapType").value = "mouse";
+      updateMapTypeBoxes("mouse");
+      $("mapMouseKey").value = String(b1);
+      return;
+    }
+    if (b0 === 0x40) {
+      $("mapType").value = "system";
+      updateMapTypeBoxes("system");
+      $("mapSystemKey").value = String(b1);
+      return;
+    }
+    if (b0 === 0x70 || b0 === 0x71) {
+      $("mapType").value = "macro";
+      updateMapTypeBoxes("macro");
+      renderMacroDropdown();
+      if (b1 < macroList.length) $("mapMacroIdx").value = String(b1);
+      if (b0 === 0x71) {
+        $("mapMacroMode").value = "4";
+        $("mapMacroRepeatRow").style.display = "block";
+        $("mapMacroRepeat").value = String(Math.max(1, b2));
+      } else {
+        $("mapMacroMode").value = String(Math.min(3, b2));
+        $("mapMacroRepeatRow").style.display = "none";
+      }
+      return;
+    }
+    $("mapType").value = bytesEq(bytes, def) ? "default" : "key";
+    updateMapTypeBoxes($("mapType").value);
+  }
+
+  function updateKeyEditorHeader(keyId) {
+    const k = KB_KEY_MAP[keyId];
+    const slot = keyIdToSlot[keyId];
+    const cur = getEffectiveKeyBytes(keyId);
+    const slotTxt = slot !== undefined ? `硬件槽 #${slot}` : "未定位(请先读取矩阵)";
+    $("selKeyTitle").textContent = `${k.label} (${slotTxt} | 当前: ${decodeKey3(cur[0], cur[1], cur[2])} [${hex(cur)}])`;
+  }
+
+  function renderKeyboard() {
+    const kb = $("kbLayout");
+    kb.innerHTML = "";
+    KB_ROWS.forEach((row) => {
+      const rEl = document.createElement("div");
+      rEl.className = "kb-row";
+      row.forEach((item) => {
+        if (!Array.isArray(item)) {
+          const g = document.createElement("div");
+          g.className = "key-gap";
+          g.style.flex = String(item.gap);
+          rEl.appendChild(g);
+          return;
+        }
+        const [keyId, label, w, def] = item;
+        const el = document.createElement("div");
+        const slot = keyIdToSlot[keyId];
+        const staged = stagedKeys[keyId];
+        const applied = appliedRemaps[keyId];
+        const curBytes = getEffectiveKeyBytes(keyId);
+        const isModifiedFromDef = !bytesEq(curBytes, def);
+
+        let cls = "key";
+        if (selectedKeyId === keyId) cls += " selected";
+        if (staged) cls += " staged";
+        else if (applied || isModifiedFromDef) cls += " applied";
+        el.className = cls;
+        el.style.flex = String(w);
+
+        let subHtml = "";
+        if (staged) {
+          const txt = staged.isDefault ? "恢复默认" : decodeKey3(...staged.bytes);
+          subHtml = `<span class="sub" title="${txt}">${txt}</span>`;
+        } else if (applied || isModifiedFromDef) {
+          const txt = decodeKey3(...curBytes);
+          subHtml = `<span class="sub" title="${txt}">${txt}</span>`;
+        } else if (slot !== undefined) {
+          subHtml = `<span class="idx">#${slot}</span>`;
+        }
+
+        el.innerHTML = `<span class="lbl">${label}</span>${subHtml}`;
+        el.onclick = () => {
+          selectedKeyId = keyId;
+          updateKeyEditorHeader(keyId);
+          syncEditorFromBytes(keyId, getEffectiveKeyBytes(keyId));
+          renderKeyboard();
+        };
+        rEl.appendChild(el);
+      });
+      kb.appendChild(rEl);
+    });
+  }
+  renderKeyboard();
+
+  $("btnStageKey").onclick = () => {
+    if (selectedKeyId === null) return showBanner("请先在上方键盘图中点击一个按键", "warn");
+    const k = KB_KEY_MAP[selectedKeyId];
+    const type = $("mapType").value;
+    let bytes = [...k.def];
+    let isDefault = false;
+
+    if (type === "default") {
+      bytes = [...k.def];
+      isDefault = true;
+    } else if (type === "disable") {
+      bytes = [0x00, 0x00, 0x00];
+    } else if (type === "key") {
+      const code = Number($("mapHidKey").value);
+      let mods = Array.from(document.querySelectorAll(".modChk:checked")).reduce((a, c) => a | Number(c.value), 0);
+      if (code >= 0xE0 && code <= 0xE7) {
+        // Evision 独立修饰键必须编码为 [0x20, modBit, 0x00]
+        mods |= (1 << (code - 0xE0));
+        bytes = [0x20, mods, 0x00];
+      } else {
+        bytes = [0x20, mods, code];
+      }
+    } else if (type === "media") {
+      const usage = Number($("mapMediaKey").value);
+      // 原厂 0x66ACE2：小端序 [0x30, lo, hi]
+      bytes = [0x30, usage & 0xFF, (usage >> 8) & 0xFF];
+    } else if (type === "mouse") {
+      bytes = [0x10, Number($("mapMouseKey").value) & 0xFF, 0x00];
+    } else if (type === "system") {
+      bytes = [0x40, Number($("mapSystemKey").value) & 0xFF, 0x00];
+    } else if (type === "macro") {
+      if (!macroList.length) return showBanner("请先在右侧新建一个宏！", "warn");
+      const mIdx = Number($("mapMacroIdx").value);
+      if (!macroList[mIdx] || !macroList[mIdx].steps.length) {
+        showBanner("提示：该宏目前还没有动作步骤，请记得录制步骤并点击「写入宏到板载 (0x15)」！", "warn");
+      }
+      const mode = Number($("mapMacroMode").value);
+      if (mode === 4) {
+        const rep = Math.max(1, Math.min(255, Number($("mapMacroRepeat").value) || 1));
+        bytes = [0x71, mIdx & 0xFF, rep];
+      } else {
+        bytes = [0x70, mIdx & 0xFF, mode & 0xFF];
+      }
+    }
+
+    stagedKeys[selectedKeyId] = { bytes, isDefault };
+    renderKeyboard();
+    updateKeyEditorHeader(selectedKeyId);
+    const label = isDefault ? `恢复默认 (${k.label})` : decodeKey3(...bytes);
+    showBanner(`已暂存 [${k.label}] → ${label} [${hex(bytes)}]（点击「写入改键到键盘 (0x09)」生效）`, "ok");
+  };
+
+  $("btnUndoKey").onclick = () => {
+    if (selectedKeyId !== null && stagedKeys[selectedKeyId]) {
+      delete stagedKeys[selectedKeyId];
+      renderKeyboard();
+      updateKeyEditorHeader(selectedKeyId);
+      syncEditorFromBytes(selectedKeyId, getEffectiveKeyBytes(selectedKeyId));
+    }
+  };
+
+  // === 4. 板载宏编辑器与真板载写入 (CMD 0x15) ===
+  // 100% 对齐 Akko Wireless Manager 1.0.exe (0x45A690..0x45AC8E & 0x42DEB0):
+  //   [0..1] = 0xAA, 0x55 (0x55AA LE)
+  //   [2..3] = totalLen (u16 LE)
+  //   [4..5] = macroCount (u16 LE)
+  //   [6..15] = 0x00
+  //   [16 .. 16 + macroCount*2 - 1] = 每个宏数据块偏移 offset_i (u16 LE)
+  //   每个宏数据块 @offset_i:
+  //     [0..1] = stepCount (u16 LE), [2..3] = 0x00, 0x00
+  //     之后每步 4 字节: [delay_lo, delay_hi, (isDown ? 0x80 : 0x00) | eventType, buttonCode]
+  //     其中 eventType: 0x0A=普通键盘键(HID Usage), 0x09=修饰键(modBitmask), 0x01=鼠标键(mouseMask)
+  function buildMacroBinary(list) {
+    const count = list.length;
+    let totalLen = 0x10 + count * 2;
+    for (const m of list) totalLen += 4 + m.steps.length * 4;
+    const buf = new Uint8Array(totalLen);
+    buf[0] = 0xAA;
+    buf[1] = 0x55;
+    buf[2] = totalLen & 0xFF;
+    buf[3] = (totalLen >> 8) & 0xFF;
+    buf[4] = count & 0xFF;
+    buf[5] = (count >> 8) & 0xFF;
+
+    let dataPos = 0x10 + count * 2;
+    for (let i = 0; i < count; i++) {
+      buf[0x10 + i * 2] = dataPos & 0xFF;
+      buf[0x10 + i * 2 + 1] = (dataPos >> 8) & 0xFF;
+      const steps = list[i].steps;
+      buf[dataPos] = steps.length & 0xFF;
+      buf[dataPos + 1] = (steps.length >> 8) & 0xFF;
+      buf[dataPos + 2] = 0;
+      buf[dataPos + 3] = 0;
+      dataPos += 4;
+      for (const s of steps) {
+        const d = Math.max(0, Math.min(65535, Math.round(Number(s.delay) || 0)));
+        buf[dataPos] = d & 0xFF;
+        buf[dataPos + 1] = (d >> 8) & 0xFF;
+        buf[dataPos + 2] = (s.dir === "down" ? 0x80 : 0x00) | (s.type & 0x7F);
+        buf[dataPos + 3] = s.code & 0xFF;
+        dataPos += 4;
+      }
+    }
+    return buf;
+  }
+
+  function updateMacroMemInfo() {
+    const maxBytes = capInfo ? capInfo[6] * 128 : 3072;
+    const bin = buildMacroBinary(macroList);
+    const over = bin.length > maxBytes;
+    $("macroMemInfo").textContent = `板载空间：${bin.length} / ${maxBytes} B${macrosDirty ? "（有未写入修改）" : ""}`;
+    $("macroMemInfo").style.color = over ? "var(--danger)" : "";
+  }
+
+  function renderMacroDropdown() {
+    const sel = $("mapMacroIdx");
+    const prev = sel.value;
+    sel.innerHTML = "";
+    macroList.forEach((m, i) => {
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = `#${i + 1} ${m.name} (${m.steps.length} 步)`;
+      sel.appendChild(opt);
+    });
+    if (prev && Number(prev) < macroList.length) sel.value = prev;
+  }
+
+  function renderMacroUI() {
+    if (selectedMacroIdx >= macroList.length) selectedMacroIdx = Math.max(0, macroList.length - 1);
+    const listBox = $("macroList");
+    listBox.innerHTML = "";
+    macroList.forEach((m, i) => {
+      const chip = document.createElement("button");
+      chip.className = "macro-chip" + (i === selectedMacroIdx ? " active" : "");
+      chip.textContent = `#${i + 1} ${m.name} (${m.steps.length})`;
+      chip.onclick = () => {
+        if (recording) stopMacroRec();
+        selectedMacroIdx = i;
+        renderMacroUI();
+      };
+      listBox.appendChild(chip);
+    });
+
+    const cur = macroList[selectedMacroIdx];
+    $("curMacroIdxLabel").textContent = `#${selectedMacroIdx + 1} (索引 ${selectedMacroIdx})`;
+    $("macroName").value = cur ? cur.name : "";
+
+    const box = $("macroSteps");
+    if (!cur || !cur.steps.length) {
+      box.textContent = "暂无宏动作，点击「开始录制」后按下键盘按键，或点上方按钮插入鼠标点击。";
+    } else {
+      box.innerHTML = "";
+      cur.steps.forEach((s, idx) => {
+        const row = document.createElement("div");
+        row.className = "macro-step";
+        const typeTag = s.type === 0x01 ? "鼠标" : s.type === 0x09 ? "修饰" : "按键";
+        row.innerHTML =
+          `<span>#${idx + 1} ${s.dir === "down" ? "↓ 按下" : "↑ 松开"} <strong>${s.label}</strong> <small style="color:var(--muted)">[${typeTag} 0x${s.code.toString(16).toUpperCase().padStart(2,"0")}]</small></span>` +
+          `<div class="row" style="gap:5px;"><input type="number" min="0" max="65535" value="${s.delay}" title="延时(ms)" /><span class="hint">ms</span><button class="danger" title="删除此步">×</button></div>`;
+        row.querySelector("input").onchange = (e) => {
+          s.delay = Math.max(0, Math.min(65535, Number(e.target.value) || 0));
+          macrosDirty = true; saveLocalState(); updateMacroMemInfo();
+        };
+        row.querySelector("button").onclick = () => {
+          cur.steps.splice(idx, 1);
+          macrosDirty = true; saveLocalState(); renderMacroUI();
+        };
+        box.appendChild(row);
+      });
+    }
+    renderMacroDropdown();
+    updateMacroMemInfo();
+  }
+
+  function stopMacroRec() {
+    recording = false;
+    $("btnRecMacro").textContent = "开始录制";
+    $("btnRecMacro").className = "";
+  }
+
+  $("macroName").oninput = (e) => {
+    const cur = macroList[selectedMacroIdx];
+    if (!cur) return;
+    cur.name = e.target.value || `宏 ${selectedMacroIdx + 1}`;
+    saveLocalState();
+    renderMacroDropdown();
+    renderKeyboard();
+    const chips = $("macroList").children;
+    if (chips[selectedMacroIdx]) chips[selectedMacroIdx].textContent = `#${selectedMacroIdx + 1} ${cur.name} (${cur.steps.length})`;
+  };
+
+  $("btnAddMacro").onclick = () => {
+    if (recording) stopMacroRec();
+    macroList.push({ name: `宏 ${macroList.length + 1}`, steps: [] });
+    selectedMacroIdx = macroList.length - 1;
+    macrosDirty = true;
+    saveLocalState();
+    renderMacroUI();
+  };
+
+  $("btnDelMacro").onclick = () => {
+    if (recording) stopMacroRec();
+    if (macroList.length <= 1) {
+      macroList[0].steps = [];
+      macrosDirty = true;
+      saveLocalState();
+      renderMacroUI();
+      return;
+    }
+    macroList.splice(selectedMacroIdx, 1);
+    selectedMacroIdx = Math.max(0, selectedMacroIdx - 1);
+    macrosDirty = true;
+    saveLocalState();
+    renderMacroUI();
+  };
+
+  $("btnRecMacro").onclick = () => {
+    if (recording) {
+      stopMacroRec();
+    } else {
+      if (document.activeElement) document.activeElement.blur();
+      recording = true;
+      $("btnRecMacro").textContent = "停止录制（按键记录中...）";
+      $("btnRecMacro").className = "danger";
+      lastRecTs = 0;
+    }
+  };
+
+  $("btnClearMacro").onclick = () => {
+    const cur = macroList[selectedMacroIdx];
+    if (!cur) return;
+    cur.steps = [];
+    macrosDirty = true;
+    saveLocalState();
+    renderMacroUI();
+  };
+
+  function appendMouseClick(mask, label) {
+    const cur = macroList[selectedMacroIdx];
+    if (!cur) return;
+    const d = Math.max(1, Math.min(65535, Number($("inUniformDelay").value) || 20));
+    cur.steps.push({ dir: "down", type: 0x01, code: mask, label, delay: d });
+    cur.steps.push({ dir: "up", type: 0x01, code: mask, label, delay: d });
+    macrosDirty = true; saveLocalState(); renderMacroUI();
+  }
+  $("btnAddMouseClick").onclick = () => appendMouseClick(0x01, "鼠标左键");
+  $("btnAddMouseRight").onclick = () => appendMouseClick(0x02, "鼠标右键");
+
+  $("btnApplyDelay").onclick = () => {
+    const cur = macroList[selectedMacroIdx];
+    if (!cur || !cur.steps.length) return;
+    const d = Math.max(1, Math.min(65535, Number($("inUniformDelay").value) || 20));
+    cur.steps.forEach(s => s.delay = d);
+    macrosDirty = true; saveLocalState(); renderMacroUI();
+    showBanner(`已将当前宏全部 ${cur.steps.length} 步延时统一设为 ${d} ms`, "ok");
+  };
+
+  function recordKeyEvent(dir, e) {
+    if (!recording) return;
+    if (dir === "down" && e.repeat) { e.preventDefault(); return; }
+    const mapped = DOM_CODE_MAP[e.code];
+    if (!mapped) return;
+    e.preventDefault();
+    const cur = macroList[selectedMacroIdx];
+    const now = Date.now();
+    if (cur.steps.length > 0 && lastRecTs > 0) {
+      cur.steps[cur.steps.length - 1].delay = Math.max(5, Math.min(5000, now - lastRecTs));
+    }
+    cur.steps.push({ dir, type: mapped[0], code: mapped[1], label: mapped[2], delay: 15 });
+    lastRecTs = now;
+    macrosDirty = true;
+    saveLocalState();
+    renderMacroUI();
+    $("macroSteps").scrollTop = $("macroSteps").scrollHeight;
+  }
+  window.addEventListener("keydown", (e) => recordKeyEvent("down", e));
+  window.addEventListener("keyup", (e) => recordKeyEvent("up", e));
+
+  async function writeMacrosToBoard(silent = false) {
+    if (recording) stopMacroRec();
+    const maxBytes = capInfo ? capInfo[6] * 128 : 3072;
+    const bin = buildMacroBinary(macroList);
+    if (bin.length > maxBytes) {
+      throw new Error(`宏数据体积 (${bin.length}B) 超过板载上限 (${maxBytes}B)，请删减步骤`);
+    }
+    log(`WRITE MACRO (CMD 0x15): ${macroList.length} 个宏, 共 ${bin.length}B, header=${hex(bin.slice(0, Math.min(24, bin.length)))}`);
+    await runTransaction(() => writeChunked(CMD.WRITE_MACRO, 0, bin));
+    macrosDirty = false;
+    updateMacroMemInfo();
+    if (!silent) showBanner(`已成功写入 ${macroList.length} 个板载宏（共 ${bin.length} 字节，CMD 0x15）！`, "ok");
+  }
+  $("btnWriteMacros").onclick = () => safeRun(() => writeMacrosToBoard(false));
+
+  renderMacroUI();
+
+  // JSON 导入 / 导出
+  $("btnExportCfg").onclick = () => {
+    const payload = {
+      version: 2,
+      appliedRemaps,
+      stagedKeys,
+      macroList,
+      lastCfg: lastCfg ? Array.from(lastCfg) : null
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "akko-3098n-backup.json"; a.click();
+  };
+  $("btnImportCfg").onclick = () => $("inImportFile").click();
+  $("inImportFile").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (data.appliedRemaps) appliedRemaps = data.appliedRemaps;
+      if (data.stagedKeys) stagedKeys = data.stagedKeys;
+      if (Array.isArray(data.macroList) && data.macroList.length) {
+        macroList = data.macroList;
+        macrosDirty = true;
+      }
+      saveLocalState();
+      rebuildCurrentMatrixFromLocal();
+      renderKeyboard();
+      renderMacroUI();
+      showBanner("配置备份已导入！（如需生效请点击对应写入按钮）", "ok");
+    } catch { showBanner("JSON 格式无效", "err"); }
+  };
+
+  // === 5. 回报率（单键时长步进量化法） & 无冲实测工具 ===
+  const pollBox = $("pollTestBox");
+  let keyDownTs = new Map();
+  let holdDurations = []; // 单键 keydown->keyup 时长，彻底避免双键同包拆分误判
+  let heldKeys = new Set();
+  let maxHeldKeys = 0;
+
+  // 计算样本对齐到 step ms 网格的命中率（误差 <= tol ms 视为对齐）
+  function gridMatchRatio(samples, step, tol) {
+    let hit = 0;
+    for (const v of samples) {
+      const rem = v % step;
+      const dist = Math.min(rem, step - rem);
+      if (dist <= tol) hit++;
+    }
+    return hit / samples.length;
+  }
+
+  function renderPollStats() {
+    $("nkroStat").textContent = `${heldKeys.size} / ${maxHeldKeys} 键` + (maxHeldKeys >= 7 ? " (全键无冲)" : "");
+    $("pollSamples").textContent = String(holdDurations.length);
+    if (!holdDurations.length) {
+      $("pollMinMs").textContent = "需 ≥10 次单键";
+      $("pollEstHz").textContent = "-- Hz";
+      $("pollTopDeltas").textContent = "最近 10 次单键按住时长：--";
+      return;
+    }
+    const recent10 = holdDurations.slice(-10);
+    $("pollTopDeltas").textContent = `最近 10 次单键按住时长：${recent10.map(v => v.toFixed(1) + "ms").join(", ")}`;
+
+    if (holdDurations.length < 10) {
+      $("pollMinMs").textContent = `继续连点 (${holdDurations.length}/10)`;
+      $("pollEstHz").textContent = "采样中...";
+      return;
+    }
+    const r8 = gridMatchRatio(holdDurations, 8, 1.1);
+    const r4 = gridMatchRatio(holdDurations, 4, 0.8);
+    const r2 = gridMatchRatio(holdDurations, 2, 0.45);
+    if (r8 >= 0.82) {
+      $("pollMinMs").textContent = `8 ms 步进 (命中 ${Math.round(r8 * 100)}%)`;
+      $("pollEstHz").textContent = "≈ 125 Hz";
+    } else if (r4 >= 0.82) {
+      $("pollMinMs").textContent = `4 ms 步进 (命中 ${Math.round(r4 * 100)}%)`;
+      $("pollEstHz").textContent = "≈ 250 Hz";
+    } else if (r2 >= 0.82) {
+      $("pollMinMs").textContent = `2 ms 步进 (命中 ${Math.round(r2 * 100)}%)`;
+      $("pollEstHz").textContent = "≈ 500 Hz";
+    } else {
+      $("pollMinMs").textContent = `1 ms 连续 (8ms命中 ${Math.round(r8 * 100)}%)`;
+      $("pollEstHz").textContent = "≈ 1000 Hz";
+    }
+  }
+
+  function resetPollStats() {
+    keyDownTs.clear();
+    holdDurations = [];
+    heldKeys.clear();
+    maxHeldKeys = 0;
+    renderPollStats();
+  }
+  $("btnResetPollTest").onclick = resetPollStats;
+
+  pollBox.addEventListener("focus", () => {
+    pollBox.style.borderColor = "var(--ok)";
+    pollBox.style.color = "var(--text)";
+  });
+  pollBox.addEventListener("blur", () => {
+    pollBox.style.borderColor = "var(--accent)";
+    pollBox.style.color = "var(--muted)";
+    heldKeys.clear();
+    keyDownTs.clear();
+    renderPollStats();
+  });
+  pollBox.addEventListener("keydown", (e) => {
+    e.preventDefault();
+    if (e.repeat) return;
+    heldKeys.add(e.code);
+    keyDownTs.set(e.code, e.timeStamp);
+    if (heldKeys.size > maxHeldKeys) maxHeldKeys = heldKeys.size;
+    renderPollStats();
+  });
+  pollBox.addEventListener("keyup", (e) => {
+    e.preventDefault();
+    heldKeys.delete(e.code);
+    const downTs = keyDownTs.get(e.code);
+    keyDownTs.delete(e.code);
+    if (downTs !== undefined) {
+      const dur = e.timeStamp - downTs;
+      if (dur >= 1 && dur <= 500) {
+        holdDurations.push(dur);
+        if (holdDurations.length > 80) holdDurations.shift();
+      }
+    }
+    renderPollStats();
+  });
+
+  $("btnClearLog").onclick = () => $("logBox").textContent = "";
+
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll(".pane").forEach(x => x.classList.remove("active"));
+      btn.classList.add("active");
+      $("pane-" + btn.dataset.tab).classList.add("active");
+    };
+  });
+})();
+</script>
+</body>
+</html>
